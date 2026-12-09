@@ -41,6 +41,7 @@ services:
       S3PATH: s3://my-bucket/backups
       S3SYNCPARAMS: --delete --storage-class GLACIER_IR
       CRON_SCHEDULE: "0 3 * * *"
+      TZ: Europe/Brussels
 ```
 
 ## Settings
@@ -51,12 +52,13 @@ services:
 | `SECRET_KEY` | yes | | AWS secret access key |
 | `REGION` | yes | | Region of the bucket, for example `eu-west-1` |
 | `S3PATH` | yes | | Destination bucket, optionally with a prefix: `s3://my-bucket/backups` |
-| `CRON_SCHEDULE` | no | `0 * * * *` (hourly) | When to sync, in [cron syntax](https://crontab.guru) |
+| `CRON_SCHEDULE` | no | `0 * * * *` (hourly) | When to sync, in [cron syntax](https://crontab.guru), in the time zone set by `TZ` |
+| `TZ` | no | `UTC` | Time zone for the schedule and log timestamps, for example `Europe/Brussels` |
 | `S3SYNCPARAMS` | no | | Extra flags for [`aws s3 sync`](https://docs.aws.amazon.com/cli/latest/reference/s3/sync.html) |
 
 Common `S3SYNCPARAMS`:
 
-- `--delete` removes objects from the bucket (under `S3PATH`) that no longer exist locally. Without it, deleted files stay in S3.
+- `--delete` removes objects from the bucket (under `S3PATH`) that no longer exist locally. Without it, deleted files stay in S3. Turn on bucket versioning before using it, so a file deleted or damaged locally can still be recovered from S3.
 - `--storage-class GLACIER_IR` or `STANDARD_IA` stores backups in a cheaper storage class.
 - `--exclude "*.tmp"` skips matching files. Repeat it for more patterns.
 - `--dryrun` shows what would be uploaded or deleted without doing it. Useful the first time you use `--delete`.
@@ -69,7 +71,7 @@ Common `S3SYNCPARAMS`:
   docker exec s3sync /run.sh backup
   ```
 
-- **Runs never overlap.** A lock file stops a new run while the previous one is still busy. The lock is removed when a run ends, also when it fails.
+- **Runs never overlap.** A lock stops a new run while the previous one is still busy. The lock is released when a run ends, however it ends, also when the container is stopped in the middle of a sync, so a stopped sync never blocks later runs.
 - **Output goes to the container log.** Follow it with `docker logs -f s3sync`.
 - **Only changes are uploaded.** `aws s3 sync` compares size and modification time, so after the first run only new and changed files are sent.
 
