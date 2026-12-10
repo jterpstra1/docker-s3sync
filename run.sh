@@ -25,6 +25,19 @@ if [[ $OPTION = "start" ]]; then
   CRONFILE="/etc/cron.d/s3sync"
   CRONENV=""
 
+  # Use TZ for the cron schedule and log timestamps (default: UTC)
+  if [ -n "$TZ" ]; then
+    if [ -f "/usr/share/zoneinfo/$TZ" ]; then
+      ln -sf "/usr/share/zoneinfo/$TZ" /etc/localtime
+      echo "$TZ" > /etc/timezone
+    else
+      echo "Unknown time zone TZ=$TZ, using UTC."
+      unset TZ
+    fi
+  fi
+  echo "Time zone: $(date +%Z) ($(date))"
+  echo
+
   echo "Found the following files and directores mounted under /data:"
   echo
   ls -F /data
@@ -45,13 +58,13 @@ if [[ $OPTION = "start" ]]; then
 elif [[ $OPTION = "backup" ]]; then
   echo "Starting copy: $(date)" | tee $LOG
 
-  if [ -f $LOCKFILE ]; then
-    echo "$LOCKFILE detected, exiting! Already running?" | tee -a $LOG
+  # Hold a kernel lock (flock) for the whole run. The kernel drops it when this process ends,
+  # however it ends - even when it's killed because the container stops mid-sync - so a
+  # leftover lock file can never block later runs.
+  exec 9>"$LOCKFILE"
+  if ! flock -n 9; then
+    echo "Another sync is still running, skipping this run." | tee -a $LOG
     exit 1
-  else
-    touch $LOCKFILE
-    # Remove the lock however this run ends, so a failed sync doesn't block every later one
-    trap 'rm -f $LOCKFILE' EXIT
   fi
 
   echo "Executing aws s3 sync /data/ $S3PATH $S3SYNCPARAMS..." | tee -a $LOG

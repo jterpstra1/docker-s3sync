@@ -9,7 +9,7 @@ ARG TARGETARCH
 ENV DEBIAN_FRONTEND="noninteractive" HOME="/root" LC_ALL="C.UTF-8" LANG="C.UTF-8"
 
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends cron curl unzip ca-certificates && \
+    apt-get install -y --no-install-recommends cron curl unzip ca-certificates tzdata && \
     rm -rf /var/lib/apt/lists/*
 
 # Install AWS CLI v2 for the platform being built
