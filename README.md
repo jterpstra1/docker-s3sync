@@ -54,6 +54,7 @@ services:
 | `S3PATH` | yes | | Destination bucket, optionally with a prefix: `s3://my-bucket/backups` |
 | `CRON_SCHEDULE` | no | `0 * * * *` (hourly) | When to sync, in [cron syntax](https://crontab.guru), in the time zone set by `TZ` |
 | `TZ` | no | `UTC` | Time zone for the schedule and log timestamps, for example `Europe/Brussels` |
+| `MAX_BANDWIDTH` | no | no limit | Maximum upload speed in bytes per second, for example `5MB/s` (about 40 Mbit/s) or `500KB/s` |
 | `S3SYNCPARAMS` | no | | Extra flags for [`aws s3 sync`](https://docs.aws.amazon.com/cli/latest/reference/s3/sync.html) |
 
 Common `S3SYNCPARAMS`:
