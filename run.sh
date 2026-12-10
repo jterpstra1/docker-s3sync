@@ -56,6 +56,12 @@ if [[ $OPTION = "start" ]]; then
   exec tail -f $LOG 2> /dev/null
 
 elif [[ $OPTION = "backup" ]]; then
+  # Cron passes the AWS_* variables itself. A manual `docker exec ... /run.sh backup` only has the
+  # container's own settings, so fall back to those.
+  export AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:-$ACCESS_KEY}"
+  export AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-$SECRET_KEY}"
+  export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-$REGION}"
+
   echo "Starting copy: $(date)" | tee $LOG
 
   # Hold a kernel lock (flock) for the whole run. The kernel drops it when this process ends,
