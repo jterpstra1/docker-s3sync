@@ -12,6 +12,7 @@ REGION=${REGION}
 S3PATH=${S3PATH}
 CRON_SCHEDULE=${CRON_SCHEDULE:-0 * * * *}
 S3SYNCPARAMS=${S3SYNCPARAMS}
+MAX_BANDWIDTH=${MAX_BANDWIDTH}
 
 LOCKFILE="/tmp/aws-s3.lock"
 LOG="/var/log/cron.log"
@@ -37,6 +38,19 @@ if [[ $OPTION = "start" ]]; then
   fi
   echo "Time zone: $(date +%Z) ($(date))"
   echo
+
+  # Limit the upload speed. Stored in ~/.aws/config, so it applies to scheduled and manual runs.
+  # Only the CLI's classic transfer client supports a limit.
+  if [ -n "$MAX_BANDWIDTH" ]; then
+    if [[ $MAX_BANDWIDTH =~ ^[1-9][0-9]*(KB|MB|GB)/s$ ]]; then
+      aws configure set default.s3.preferred_transfer_client classic
+      aws configure set default.s3.max_bandwidth "$MAX_BANDWIDTH"
+      echo "Upload speed limit: $MAX_BANDWIDTH"
+    else
+      echo "Invalid MAX_BANDWIDTH=$MAX_BANDWIDTH (use for example 5MB/s or 500KB/s), uploading without a limit."
+    fi
+    echo
+  fi
 
   echo "Found the following files and directores mounted under /data:"
   echo
